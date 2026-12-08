@@ -1,0 +1,22 @@
+{
+  "_comment": "Triage rules for the IT helpdesk assistant. All values are synthetic and editable without code changes.",
+  "supported_os": ["Windows", "macOS", "Linux"],
+  "unsupported_os_versions": {"Windows": ["xp", "vista", "7", "8"]},
+  "categories": {
+    "boot":        {"label": "Device won't boot / power on", "required": ["os"],             "checks": ["hardware_power_diag"],                          "base_impact": "blocked"},
+    "vpn":         {"label": "VPN connectivity",             "required": ["os"],             "checks": ["vpn_gateway_check", "network_adapter_diag"],    "base_impact": "degraded"},
+    "wifi":        {"label": "Wi-Fi / network drops",        "required": ["os", "location"], "checks": ["wifi_controller_diag", "network_adapter_diag"], "base_impact": "degraded"},
+    "email":       {"label": "Email / Outlook / calendar",   "required": ["os"],             "checks": ["mail_service_status", "mail_client_diag"],      "base_impact": "degraded"},
+    "printer":     {"label": "Printer / printing",           "required": ["location"],       "checks": ["print_queue_check"],                            "base_impact": "degraded"},
+    "app_crash":   {"label": "Application crash / won't open","required": ["os"],            "checks": ["app_crash_log_check"],                          "base_impact": "degraded"},
+    "performance": {"label": "Slow / freezing device",       "required": ["os"],             "checks": ["endpoint_health_check"],                        "base_impact": "degraded"}
+  },
+  "impact_score": {"blocked": 3, "severe": 2, "degraded": 1, "minor": 0},
+  "urgency_bonus": 1,
+  "multi_user_bonus": 1,
+  "priority_bands": [[4, "P1"], [2, "P2"], [1, "P3"], [0, "P4"]],
+  "out_of_scope_topics": {
+    "HR": ["sick leave", "leave balance", "leaves", "annual leave", "salary", "payroll", "payslip", "appraisal", "reimbursement", "insurance", "holiday list"],
+    "Facilities": ["air conditioning", "air conditioner", "coffee", "cafeteria", "canteen", "parking", "pantry", "meeting room booking"]
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "_comment": "Canned mock diagnostic results. Lookup order: by_location[location] -> by_os[os] -> default.",
+  "vpn_gateway_check": {
+    "default": {"status": "ok", "detail": "VPN gateway vpn-gw-01 is reachable; no active incidents."}
+  },
+  "network_adapter_diag": {
+    "by_os": {
+      "Windows": {"status": "issue_found", "detail": "Network adapter power saving is enabled; it can drop idle connections."},
+      "macOS":   {"status": "ok", "detail": "Network interface healthy; no packet loss in a 60 s sample."},
+      "Linux":   {"status": "ok", "detail": "NetworkManager reports a stable link; no packet loss in a 60 s sample."}
+    }
+  },
+  "wifi_controller_diag": {
+    "by_location": {
+      "floor 1": {"status": "ok", "detail": "Access points on floor 1 are healthy."},
+      "floor 2": {"status": "issue_found", "detail": "Access point AP-2-07 reports high channel congestion."},
+      "floor 3": {"status": "error", "error_code": "TIMEOUT", "detail": "Wi-Fi controller for floor 3 did not respond within 5 s."}
+    },
+    "default": {"status": "ok", "detail": "No access-point alarms for this location."}
+  },
+  "mail_service_status": {
+    "default": {"status": "ok", "detail": "Mail service: no active incidents."}
+  },
+  "mail_client_diag": {
+    "by_os": {
+      "Windows": {"status": "issue_found", "detail": "Outlook profile has 2 corrupted shared-calendar cache entries."},
+      "macOS":   {"status": "ok", "detail": "Outlook for Mac profile is healthy."},
+      "Linux":   {"status": "error", "error_code": "UNSUPPORTED", "detail": "No desktop mail-client check exists for Linux."}
+    }
+  },
+  "hardware_power_diag": {
+    "default": {"status": "issue_found", "detail": "Device last checked in 2 days ago; last battery report was 3%."}
+  },
+  "print_queue_check": {
+    "default": {"status": "issue_found", "detail": "Print queue has 4 stuck jobs; printer reports tray 2 empty."}
+  },
+  "endpoint_health_check": {
+    "default": {"status": "issue_found", "detail": "Disk is 94% full and a full antivirus scan is running."}
+  },
+  "app_crash_log_check": {
+    "default": {"status": "issue_found", "detail": "3 crash reports in the last 24 h; installed version is 2 releases behind."}
+  }
+}

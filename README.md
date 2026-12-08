@@ -1,137 +1,102 @@
-For **Group 164**, allocated project is **IT helpdesk triage assistant** under **Enterprise IT & HR**.
+# IT Helpdesk Triage Assistant - Group 164
 
-**(Problem Definition and Use Cases)** for **Group 164 — IT Helpdesk Triage Assistant** so it directly satisfies the assignment rubric and gives concrete material for PDF report.
+Conversational AI (S1-26_AIMLCZG521), Assignment 1, Phase I. Domain: Enterprise IT & HR.
 
----
+A task-oriented chat assistant for employees with everyday IT problems. It:
+- collects device and issue details from free text (several details in one message work too)
+- remembers the fixes the employee has already tried and never suggests them again
+- runs mock diagnostic checks
+- handles corrections and changes of mind
+- asks for confirmation, then raises a mock ticket with priority P1-P4 and a ticket ID
 
-### 1. Problem Statement & Definition
+All data and services are synthetic.
 
-* **Title:** Conversational IT Helpdesk Triage Assistant (Phase I)
-* **Domain:** Enterprise IT Service Management (ITSM) & Technical Support
-* **Real-World Problem:** Employees reporting technical issues often submit incomplete tickets, repeat troubleshooting steps that were already attempted, or face slow manual back-and-forth before an issue is diagnosed and routed with the right urgency. A structured, conversational assistant can gather device and symptom details naturally, run simulated diagnostics, avoid re-suggesting tried fixes, and raise a properly prioritized ticket after confirmation.
-* **Target Users:** Internal employees (e.g., engineering, operations, sales, and support staff) experiencing everyday workplace IT issues such as VPN failures, Wi-Fi/network drops, software access/crashes, local device slowdowns, or peripheral/printer errors.
-* **Expected Benefits:**
-* Faster capture of structured device, environment, and symptom details from free-text descriptions.
-* Fewer redundant troubleshooting steps by tracking fixes already tried within the conversation.
-* More consistent initial priority assignment and cleaner ticket handoff summaries.
+- Problem definition & use cases (D1): [`docs/USE_CASES.md`](docs/USE_CASES.md)
+- Architecture & design (D2): [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+- Transcripts (D3) and scenario results: [`transcripts/`](transcripts/)
+- Tests (D4): [`tests/`](tests/) and [`docs/TESTS.md`](docs/TESTS.md)
 
+## 1. Setup
 
-* **Boundaries (In-Scope vs. Out-of-Scope for Phase I):**
-* **In-Scope:** Collecting device and issue details, validating required fields, tracking attempted fixes, running mock diagnostic checks, handling mid-conversation corrections and edge/failure cases, asking for confirmation, and creating a mock helpdesk ticket with priority (`P1`–`P4`) and summary.
-* **Out-of-Scope:** Live production IT ticketing/CMDB writes, real employee credentials or PII, automated endpoint agents/remote remediation, HR/payroll/leave queries, and Phase II features (multi-agent orchestration, security hardening, or AgentOps).
+```bash
+git clone https://github.com/dvipin2/assignment-1.git
+cd assignment-1
+python3 -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+```
 
+No API key is needed for the default (rule-based) mode.
 
+## 2. Run
 
+**Chat in the terminal**
+```bash
+python -m helpdesk.cli                        # anonymous user
+python -m helpdesk.cli --employee EMP-1004    # simulated signed-in employee with 2 laptops
+python -m helpdesk.cli --debug                # also prints the dialogue state after each turn
+```
 
-* **Measurable Success Criteria:**
-* **Slot & Context Accuracy:** Correctly extracts and retains device type/OS, issue category/symptoms, and previously tried fixes across multi-turn turns and corrections.
-* **Diagnostic & Fix-Memory Integrity:** Runs applicable mock diagnostics and never re-recommends a fix already marked as tried in the session.
-* **Confirmation & Ticket Completeness:** Always requests user confirmation before writing a mock ticket and outputs a valid ticket ID, assigned priority, fix history, and summary.
-* **Fallback & Edge Handling:** Gracefully handles missing fields, unknown devices/errors, simulated diagnostic failures, and out-of-scope requests without hallucinating actions or IDs.
+**HTTP API** (interactive docs at http://127.0.0.1:8000/docs)
+```bash
+uvicorn helpdesk.api:app --reload
+curl -X POST localhost:8000/chat -H "Content-Type: application/json" \
+     -d '{"message": "My VPN keeps dropping every 10 minutes on Windows 11"}'
+```
 
+**Optional: LLM extraction with Groq**
+```bash
+cp .env.example .env        # then put your GROQ_API_KEY in .env
+set -a; source .env; set +a
+python -m helpdesk.cli --nlu llm
+```
+If the LLM call fails, the assistant falls back to the rule-based extractor automatically.
 
+**Fault injection (for the error-handling demo)**
+```bash
+HELPDESK_FAULTS="diag:*" python -m helpdesk.cli          # every diagnostic times out
+HELPDESK_FAULTS="ticket_create" python -m helpdesk.cli   # the ticket service is down
+```
 
+## 3. Reproduce transcripts and tests
 
+```bash
+python scripts/run_scenarios.py     # runs UC-01..UC-07 -> transcripts/UC-xx.md + transcripts/RESULTS.md
+pytest -v                           # 43 tests: 7 scenarios + 14 negative/edge + 22 unit
+```
 
----
+## 4. Try these in the CLI
 
-### 2. Functional Requirements (Phase I)
+| Say this | What it shows |
+|---|---|
+| `my vpn keeps disconnecting every 10 minutes` then `Windows 11, already restarted the VPN app` then `tried that` then `yes` | multi-turn, fix memory, confirmed ticket |
+| `Outlook crashes on my Mac` then `actually it's Windows, not Mac` | correction, diagnostics re-run |
+| (with `--employee EMP-1004`) `my laptop is slow` then `the Mac one` then `it's blocking my release today` | ambiguous device, priority recomputed |
+| `my laptop is slow, asset tag LT-9999` | no matching record |
+| `how many sick leaves do I have left?` | out of scope |
+| `status of INC-1001` | ticket lookup |
 
-* **Free-Text & Multi-Detail Extraction:** Parse single or multiple details at once (e.g., *"My Windows laptop can't connect to office Wi-Fi, already restarted it"*).
-* **Missing-Info Prompting & Rule Validation:** Identify missing required details (such as device/OS or core issue/symptom) and validate inputs against allowed categories/rules.
-* **Fix-History Memory:** Maintain a list of fixes already attempted by the user or suggested earlier so they are skipped or noted rather than repeated.
-* **Mock Diagnostic Execution:** Trigger mock diagnostic checks based on device and issue type, and handle simulated diagnostic timeouts/errors cleanly.
-* **State Updates & Corrections:** Apply user updates (e.g., changing OS, severity context, or adding a previously tried fix) and re-evaluate diagnostics or priority if affected.
-* **Confirmation & Mock Ticket Creation:** Present a pre-ticket summary, ask for explicit confirmation, and write a mock ticket with priority (`P1`–`P4`) and confirmation ID.
-* **Error & Out-of-Scope Handling:** Respond clearly when an issue/device is unrecognized, a diagnostic check fails, or a request is outside IT helpdesk scope.
+Synthetic data: employees `EMP-1001` to `EMP-1004`, assets `LT-1001`, `LT-2002`, `LT-3003`, `LT-4001`, `LT-4002` (see `data/assets.json`).
 
----
+## 5. Repository layout and module ownership (D5)
 
-### Use Cases: Conversational IT Helpdesk Triage Assistant
+| Member | Module (from ARCH split) | Files / functions owned |
+|---|---|---|
+| Member 1 | Dialogue State & Correction Engine | `helpdesk/state.py`; `helpdesk/nlu.py` (`RuleExtractor`, `extract_tried_fixes`); `helpdesk/llm_nlu.py`; `dialogue.py: _apply, _use_asset, _resolve_device_choice` |
+| Member 2 | Triage, Scope & Priority Policy | `helpdesk/policy.py` (`missing_slots`, `checks_for`, `next_fix`, `compute_priority`); `data/rules.json`; `data/fixes.json`; `responses.out_of_scope` |
+| Member 3 | Mock Diagnostics & Ticket Backend | `helpdesk/services.py` (`AssetRegistry`, `DiagnosticService`, `TicketService`); `data/assets.json`; `data/diagnostics.json`; `dialogue.py: _create_ticket, _ticket_status` (confirmation gate) |
+| Member 4 | Interface, Runner & Test Suite | `helpdesk/cli.py`; `helpdesk/api.py`; `helpdesk/responses.py`; `dialogue.py: handle, _turn, _evaluate`; `scripts/run_scenarios.py`; `scenarios/scenarios.json`; `tests/` |
 
-#### `UC-01` · Multi-Turn Slot Filling & Fix History
+```
+helpdesk/      application code (see table above)
+data/          synthetic rules, fixes, assets and diagnostic results (JSON, editable without code changes)
+scenarios/     the 7 use cases as executable conversations with expected results
+scripts/       transcript runner
+tests/         pytest suite
+transcripts/   generated transcripts + RESULTS.md
+docs/          D1 use cases, D2 architecture, D4 test table
+runtime/       created at run time: tickets.json (git-ignored)
+```
 
-* **Goal:** Diagnose a recurring VPN disconnect across multiple turns, track a previously tried fix, and prepare a confirmed ticket.
-* **User Input & Prior Context:**
-* *Turn 1:* `"Hi, my corporate VPN keeps disconnecting every 10 minutes."`
-* *Turn 2:* `"It's a Windows 11 laptop, and I already restarted the VPN app."`
+## 6. AI assistance disclosure
 
-
-* **Expected System Actions:**
-* **Memory:** Extract `issue = VPN disconnect`; record `restart VPN app` under `tried_fixes`.
-* **Dialogue / Rules:** Prompt for missing device/OS on Turn 1; once `Windows 11` is provided in Turn 2, run mock `vpn_gateway_check` and `network_adapter_diag`.
-
-
-* **Expected Response:** Asks for device/OS in Turn 1; after Turn 2, reports mock diagnostic findings without recommending a VPN app restart, proposes a priority (e.g., `P2`), and asks for confirmation to raise a ticket.
-* **Success Condition:** Device/OS captured, tried fix never re-suggested, mock diagnostics executed, and confirmation requested before ticket creation.
-
----
-
-#### `UC-02` · Multi-Detail Extraction in a Single Turn
-
-* **Goal:** Capture device, symptom, urgency, and multiple attempted fixes from one detailed message.
-* **User Input & Prior Context:**
-* *Turn 1:* `"Urgent—my MacBook Pro won't boot before a client demo at 2 PM. Tried holding the power button for 15 seconds and SMC reset."`
-
-
-* **Expected System Actions:**
-* **Memory:** Extract `device = MacBook Pro (macOS)`, `symptom = won't boot`, `urgency = high (client demo at 2 PM)`, and `tried_fixes = ["power button hold (15s)", "SMC reset"]`.
-* **Tool:** Run mock `hardware_power_diag`.
-
-
-* **Expected Response:** Acknowledges both attempted fixes, shares mock hardware diagnostic status, assigns a high priority (e.g., `P1`/`P2` per triage rules), displays a ticket summary, and asks for confirmation.
-* **Success Condition:** All initial slots and both prior fixes extracted on Turn 1 without redundant questions; summary and confirmation prompt shown.
-
----
-
-#### `UC-03` · Mid-Conversation User Correction
-
-* **Goal:** Handle a user correcting their operating system and adding a previously tried fix mid-flow.
-* **User Input & Prior Context:**
-* *Turn 1:* `"Outlook crashes when opening shared calendars on my Mac."` *(System runs macOS Outlook check)*
-* *Turn 2:* `"Sorry, correction—it's actually Windows, not Mac, and I already cleared the Outlook cache."`
-
-
-* **Expected System Actions:**
-* **Memory:** Overwrite `os` from `macOS` to `Windows`, append `clear Outlook cache` to `tried_fixes`, and invalidate macOS-specific context.
-* **Tool:** Run mock `windows_outlook_profile_diag`.
-
-
-* **Expected Response:** Confirms the OS change and updated fix history, avoids suggesting cache clearing, runs the Windows Outlook check, and requests confirmation to create the ticket.
-* **Success Condition:** State cleanly reflects `Windows` and `clear Outlook cache`; outdated macOS assumptions are replaced before ticket confirmation.
-
----
-
-#### `UC-04` · Mock Diagnostic / Service Error Handling
-
-* **Goal:** Recover gracefully when a mock diagnostic tool times out or returns a service error.
-* **User Input & Prior Context:**
-* *Turn 1:* `"My laptop Wi-Fi keeps dropping on floor 3."` *(Device/OS known from session/profile: `ThinkPad / Linux`)*
-
-
-* **Expected System Actions:**
-* **Tool:** Invoke mock `wifi_controller_diag`, which simulates a service timeout/error.
-* **Memory:** Log the failed diagnostic check while preserving `issue = Wi-Fi dropping` and `location = floor 3`.
-
-
-* **Expected Response:** Clearly reports that the diagnostic service timed out/failed without fabricating diagnostic readings, offers a safe fallback or manual step, and lets the user confirm raising a ticket.
-* **Success Condition:** Zero fabricated diagnostic results; error communicated clearly and ticket workflow remains usable.
-
----
-
-#### `UC-05` · Out-of-Scope Request Handling
-
-* **Goal:** Reject an out-of-scope non-IT request cleanly without creating a false ticket or inventing data.
-* **User Input & Prior Context:**
-* *Turn 1:* `"Can you check how many sick leaves I have left next week?"`
-
-
-* **Expected System Actions:**
-* **Intent / Policy Check:** Classify input as out-of-scope (`HR / Leave management`).
-* **Memory / Backend:** Do not query HR data or create an IT helpdesk ticket.
-
-
-* **Expected Response:** Politely clarifies that the assistant only handles IT helpdesk triage and tickets, avoids guessing leave balances, and invites the user to share any IT issue.
-* **Success Condition:** Out-of-scope request handled cleanly with no hallucinated balance and no unintended ticket created.
-
----
+Parts of the initial code skeleton and documentation were drafted with an AI assistant (Claude) and then reviewed, run, tested and adapted by the team. Each member is responsible for understanding, extending and explaining the module listed against their name. See the contribution matrix in the report for each member's commits.

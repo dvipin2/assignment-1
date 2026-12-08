@@ -1,0 +1,41 @@
+{
+  "_comment": "Self-help fixes per category. 'match' = list of keyword groups; a tried-fix text matches when ALL words of ANY group appear in it. 'os' limits a fix to those OSes.",
+  "vpn": [
+    {"id": "vpn_restart",   "text": "Restart the VPN client and sign in again", "match": [["restart", "vpn"], ["reconnect", "vpn"], ["reopen", "vpn"]]},
+    {"id": "adapter_power", "text": "Turn off power saving for the network adapter (Device Manager > adapter > Power Management)", "os": ["Windows"], "match": [["power sav"]]},
+    {"id": "vpn_update",    "text": "Update the VPN client to the latest version from the Software Center", "match": [["updat", "vpn"], ["reinstall", "vpn"]]},
+    {"id": "wired",         "text": "Try a wired (Ethernet) connection to rule out Wi-Fi", "match": [["ethernet"], ["wired"], ["cable"]]}
+  ],
+  "wifi": [
+    {"id": "wifi_toggle",    "text": "Turn Wi-Fi off and on again", "match": [["toggl"], ["wi-fi", "off"], ["wifi", "off"]]},
+    {"id": "forget_network", "text": "Forget the 'Corp-WiFi' network and reconnect", "match": [["forget"]]},
+    {"id": "adapter_power",  "text": "Turn off power saving for the network adapter", "os": ["Windows"], "match": [["power sav"]]},
+    {"id": "reboot",         "text": "Restart the laptop", "match": [["reboot"], ["restart", "laptop"], ["restart", "computer"]]}
+  ],
+  "email": [
+    {"id": "outlook_cache",     "text": "Clear the Outlook cache (close Outlook, delete the cache folder, reopen)", "match": [["clear", "cache"]]},
+    {"id": "remove_shared_cal", "text": "Remove and re-add the shared calendar", "match": [["re-add"], ["remov", "calendar"]]},
+    {"id": "outlook_safe",      "text": "Start Outlook in safe mode (outlook.exe /safe)", "os": ["Windows"], "match": [["safe mode"]]},
+    {"id": "web_mail",          "text": "Use Outlook on the web as a temporary workaround", "match": [["web"], ["browser"]]}
+  ],
+  "boot": [
+    {"id": "power_hold", "text": "Hold the power button for 15 seconds, then try again", "match": [["power button"], ["hold", "power"]]},
+    {"id": "smc_reset",  "text": "Reset the SMC (Intel Macs only)", "os": ["macOS"], "match": [["smc"]]},
+    {"id": "charger",    "text": "Connect a known-good charger for 30 minutes, then try again", "match": [["charg"], ["plug"]]}
+  ],
+  "printer": [
+    {"id": "clear_jam",         "text": "Check the trays for jammed paper", "match": [["paper"], ["jam"], ["tray"]]},
+    {"id": "print_restart",     "text": "Restart the printer", "match": [["restart", "printer"], ["power", "printer"]]},
+    {"id": "reconnect_printer", "text": "Remove and re-add the printer on your laptop", "match": [["re-add", "printer"], ["remov", "printer"]]}
+  ],
+  "app_crash": [
+    {"id": "app_restart",   "text": "Fully quit and reopen the app", "match": [["reopen"], ["quit"], ["restart", "app"]]},
+    {"id": "app_update",    "text": "Update the app to the latest version", "match": [["updat"]]},
+    {"id": "app_reinstall", "text": "Reinstall the app from the Software Center", "match": [["reinstall"]]}
+  ],
+  "performance": [
+    {"id": "reboot",       "text": "Restart the laptop (if it hasn't been restarted this week)", "match": [["restart"], ["reboot"]]},
+    {"id": "disk_cleanup", "text": "Free up disk space (empty Downloads and the Recycle Bin/Trash)", "match": [["disk"], ["space"], ["clean"]]},
+    {"id": "close_apps",   "text": "Close heavy apps and browser tabs, then check Task Manager / Activity Monitor", "match": [["task manager"], ["activity monitor"], ["close", "app"], ["tabs"]]}
+  ]
+}

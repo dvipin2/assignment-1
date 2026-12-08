@@ -1,0 +1,8 @@
+# Tested with Python 3.13 (works on 3.10+). Versions pinned for reproducibility.
+fastapi==0.165.2
+uvicorn==0.54.0
+pydantic==2.13.5
+requests==2.34.2
+httpx==0.29.0      # used by FastAPI's TestClient
+pytest==9.1.1
+python-dotenv>=1.0 # optional: load .env when using --nlu llm

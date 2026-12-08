@@ -1,0 +1,16 @@
+{
+  "_comment": "Synthetic asset registry. No real people or devices.",
+  "employees": {
+    "EMP-1001": {"display_name": "Test User A", "assets": ["LT-1001"]},
+    "EMP-1002": {"display_name": "Test User B", "assets": ["LT-2002"]},
+    "EMP-1003": {"display_name": "Test User C", "assets": ["LT-3003"]},
+    "EMP-1004": {"display_name": "Test User D", "assets": ["LT-4001", "LT-4002"]}
+  },
+  "assets": {
+    "LT-1001": {"model": "Dell Latitude 7440", "device_type": "laptop", "os": "Windows", "os_version": "11"},
+    "LT-2002": {"model": "MacBook Pro 14",     "device_type": "laptop", "os": "macOS",   "os_version": "14"},
+    "LT-3003": {"model": "ThinkPad T14",       "device_type": "laptop", "os": "Linux",   "os_version": "Ubuntu 22.04"},
+    "LT-4001": {"model": "Dell XPS 13",        "device_type": "laptop", "os": "Windows", "os_version": "11"},
+    "LT-4002": {"model": "MacBook Air",        "device_type": "laptop", "os": "macOS",   "os_version": "14"}
+  }
+}

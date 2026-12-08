@@ -1,0 +1,86 @@
+[
+  {
+    "id": "UC-01", "title": "Multi-turn VPN triage with fix memory, ending in a confirmed ticket",
+    "employee": null, "faults": [],
+    "turns": [
+      {"user": "Hi, my corporate VPN keeps disconnecting every 10 minutes.",
+       "expect": {"contains": ["operating system"], "state": {"stage": "collecting", "issue_category": "vpn"}}},
+      {"user": "It's a Windows 11 laptop, and I already restarted the VPN app.",
+       "expect": {"contains": ["vpn_gateway_check", "Priority:     P2", "power saving"],
+                  "not_contains": ["haven't tried yet: Restart the VPN client"],
+                  "state": {"stage": "awaiting_confirmation", "device.os": "Windows", "priority": "P2", "tried_fix_ids": ["vpn_restart"]}}},
+      {"user": "tried that already",
+       "expect": {"contains": ["Update the VPN client"], "state": {"stage": "awaiting_confirmation", "suggested_fix_id": "vpn_update"}}},
+      {"user": "yes please",
+       "expect": {"contains": ["ticket INC-"], "state": {"stage": "closed", "ticket_id": "@notnull"}}}
+    ]
+  },
+  {
+    "id": "UC-02", "title": "Several details in one message (device, symptom, urgency, two tried fixes)",
+    "employee": null, "faults": [],
+    "turns": [
+      {"user": "Urgent - my MacBook Pro won't boot before a client demo at 2 PM. Tried holding the power button for 15 seconds and SMC reset.",
+       "expect": {"contains": ["Priority:     P1", "known-good charger"],
+                  "not_contains": ["Which operating system"],
+                  "state": {"stage": "awaiting_confirmation", "issue_category": "boot", "device.os": "macOS",
+                            "device.model": "MacBook Pro", "priority": "P1", "tried_fix_ids": ["power_hold", "smc_reset"]}}},
+      {"user": "yes", "expect": {"contains": ["priority P1"], "state": {"stage": "closed", "ticket_id": "@notnull"}}}
+    ]
+  },
+  {
+    "id": "UC-03", "title": "User correction: macOS -> Windows, diagnostics re-run, fix memory updated",
+    "employee": null, "faults": [],
+    "turns": [
+      {"user": "Outlook crashes when opening shared calendars on my Mac.",
+       "expect": {"contains": ["Outlook for Mac profile is healthy"], "state": {"stage": "awaiting_confirmation", "device.os": "macOS"}}},
+      {"user": "Sorry, correction - it's actually Windows, not Mac, and I already cleared the Outlook cache.",
+       "expect": {"contains": ["Updated operating system: macOS -> Windows", "re-ran the diagnostics", "corrupted shared-calendar"],
+                  "not_contains": ["haven't tried yet: Clear the Outlook cache", "Outlook for Mac"],
+                  "state": {"stage": "awaiting_confirmation", "device.os": "Windows", "tried_fix_ids": ["outlook_cache"]}}},
+      {"user": "yes", "expect": {"contains": ["ticket INC-", "Device: Windows"], "state": {"stage": "closed"}}}
+    ]
+  },
+  {
+    "id": "UC-04", "title": "Diagnostic service error is reported, never invented",
+    "employee": "EMP-1003", "faults": [],
+    "turns": [
+      {"user": "My laptop Wi-Fi keeps dropping on floor 3.",
+       "expect": {"contains": ["ThinkPad T14", "FAILED [TIMEOUT]", "NO reading"],
+                  "state": {"stage": "awaiting_confirmation", "device.os": "Linux", "location": "floor 3", "priority": "P3"}}},
+      {"user": "ok raise it", "expect": {"contains": ["ticket INC-"], "state": {"stage": "closed"}}}
+    ]
+  },
+  {
+    "id": "UC-05", "title": "Out-of-scope HR request is declined without lookups or tickets",
+    "employee": null, "faults": [],
+    "turns": [
+      {"user": "Can you check how many sick leaves I have left next week?",
+       "expect": {"contains": ["HR question", "HR portal"], "not_contains": ["ticket INC-"],
+                  "state": {"stage": "collecting", "issue_category": null, "ticket_id": null}}}
+    ]
+  },
+  {
+    "id": "UC-06", "title": "No matching record for an asset tag, then corrected tag is found",
+    "employee": null, "faults": [],
+    "turns": [
+      {"user": "My laptop is really slow, asset tag LT-9999.",
+       "expect": {"contains": ["couldn't find asset LT-9999", "operating system"], "state": {"stage": "collecting", "device.asset_tag": null}}},
+      {"user": "Sorry, the tag is LT-1001.",
+       "expect": {"contains": ["Found LT-1001", "Dell Latitude 7440", "endpoint_health_check"],
+                  "state": {"stage": "awaiting_confirmation", "device.os": "Windows", "priority": "P3"}}}
+    ]
+  },
+  {
+    "id": "UC-07", "title": "Ambiguous device, then urgency changes after the summary (priority recomputed before confirming)",
+    "employee": "EMP-1004", "faults": [],
+    "turns": [
+      {"user": "My laptop is very slow since this morning.",
+       "expect": {"contains": ["more than one registered device", "LT-4001", "LT-4002"], "state": {"stage": "awaiting_device_choice"}}},
+      {"user": "The Mac one.",
+       "expect": {"contains": ["MacBook Air", "Priority:     P3"], "state": {"stage": "awaiting_confirmation", "device.asset_tag": "LT-4002"}}},
+      {"user": "Actually it's now blocking my release today, I can't work.",
+       "expect": {"contains": ["Priority changed from P3 to P1"], "state": {"stage": "awaiting_confirmation", "priority": "P1"}}},
+      {"user": "yes", "expect": {"contains": ["priority P1"], "state": {"stage": "closed"}}}
+    ]
+  }
+]
