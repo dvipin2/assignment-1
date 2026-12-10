@@ -108,7 +108,7 @@ class TriageExtractor:
 
     def extract(self, state: TriageSessionState, user_message: str) -> Dict[str, Any]:
         ext = parse_with_rules(user_message, state)
-        recent = "\n".join(f"{m['role'].capitalize()}: {m['content']}" for m in state.history[-6:])
+        recent = "\n".join(f"{m['role'].capitalize()}: {m['content']}" for m in state.history[state.history_start:][-6:])
         context = (
             f"Current State -> device={state.device_details}, symptoms={state.symptoms}, "
             f"tried_fixes={state.tried_fixes}\nRecent Turns:\n{recent or 'None'}"
@@ -164,12 +164,13 @@ class TriageExtractor:
         known = {fid for fid, _ in ext["fixes"]}
         # Grounding guard: an LLM-reported fix is only accepted if the user actually said something
         # that supports it (prevents the model from "remembering" fixes the user never mentioned).
-        said = " ".join([m["content"] for m in state.history if m["role"] == "user"] + [user_message]).lower()
+        said = " ".join([m["content"] for m in state.history[state.history_start:] if m["role"] == "user"] + [user_message]).lower()
         for item in items:
             if item.lower() in _EMPTY:
                 continue
             words = [w for w in re.findall(r"[a-z0-9]+", item.lower()) if len(w) > 3]
-            if not any(w[:5] in said for w in words):
+            # the action word (first one) must be in what the user said, not just the object ("Outlook")
+            if not words or words[0][:5] not in said:
                 continue
             canon = nlu.canonical_fix(item)
             if canon:

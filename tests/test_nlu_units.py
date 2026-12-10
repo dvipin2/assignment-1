@@ -51,3 +51,15 @@ def test_priority_rules():
     assert compute_priority(s)[0] == "P4"
     s.org_wide = True
     assert compute_priority(s)[0] == "P1"
+
+
+def test_boot_phrases_are_boot_category():
+    from helpdesk import nlu
+    for t in ["My laptop LT-1042 will not boot.", "my laptop is not getting turned on", "my pc does not start", "laptop won't turn on"]:
+        assert nlu.detect_category(t) == "boot", t
+
+
+def test_ticket_followup_detection():
+    from helpdesk import nlu
+    assert nlu.is_ticket_followup("when will the ticket get resolved ?")
+    assert not nlu.is_ticket_followup("my printer is jammed")
