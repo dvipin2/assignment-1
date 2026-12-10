@@ -16,5 +16,23 @@
         "recommended_step": "Capture exact error code or screenshot if issue persists"
       }
     ]
+  },
+  {
+    "ticket_id": "INC-221D13",
+    "session_id": "sess-4cd04d24",
+    "created_at": "2026-12-10T06:28:14.169097+00:00",
+    "status": "OPEN",
+    "priority": "P2",
+    "device_details": "Windows laptop",
+    "symptoms": "My windows laptop is not working correctly.",
+    "tried_fixes": [],
+    "diagnostic_results": [
+      {
+        "check": "general_client_health",
+        "status": "ok",
+        "detail": "Basic mock health check recorded.",
+        "recommended_step": "Capture exact error code or screenshot if issue persists"
+      }
+    ]
   }
 ]

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Callable, Optional
 
 import requests
+from dotenv import load_dotenv
 
 
 @dataclass
@@ -21,6 +22,7 @@ class LLMConfig:
 
     @classmethod
     def from_env(cls) -> "LLMConfig":
+        load_dotenv(override=True)
         provider = os.getenv("HELPDESK_LLM_PROVIDER", "ollama").strip().lower()
         if provider == "ollama":
             default_model = "qwen2:7b"
