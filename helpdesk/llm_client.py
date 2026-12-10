@@ -27,7 +27,7 @@ class LLMConfig:
     @classmethod
     def from_env(cls) -> "LLMConfig":
         if load_dotenv:
-            load_dotenv(override=False)
+            load_dotenv(override=True)  # .env wins over stale shell variables (from feature/d2-arch)
         provider = os.getenv("HELPDESK_LLM_PROVIDER", "ollama").strip().lower()
         if provider == "ollama":
             default_model = "qwen2.5:latest"
