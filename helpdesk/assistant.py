@@ -77,6 +77,13 @@ class HelpdeskTriageAssistant:
                 return f"Ticket {state.created_ticket_id} was already created - nothing else is pending."
             if reply_kind == "cancel":
                 return "Okay, nothing further from my side."
+            if nlu.is_ticket_followup(msg):
+                record = self.ticket_store.get_ticket(state.created_ticket_id)
+                state.last_events.append(f"ticket_followup {state.created_ticket_id}")
+                status = record["status"] if record else "OPEN"
+                return (f"Ticket {state.created_ticket_id} is {status} with priority {state.priority}. "
+                        "I can't give a resolution time - the IT support team picks tickets up in priority order and will contact you. "
+                        "You can ask me for the status any time by quoting the ticket ID.")
             state.start_new_issue()
             state.last_events.append("new_issue_started")
 

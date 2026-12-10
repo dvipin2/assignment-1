@@ -93,3 +93,17 @@ def test_t8_ticket_status_lookup_found_and_not_found(chat):
     assert "status OPEN" in chat.say("what is the status of INC-10001?")
     missing = chat.say("check INC-99999")
     assert "couldn't find any ticket" in missing
+
+
+def test_t9_correction_removes_old_platform_wording(chat):
+    chat.say("My Mac cannot send email in Outlook.")
+    r = chat.say("Sorry, it is actually a Windows laptop, not a Mac.")
+    assert "Mac cannot" not in r and "Windows" in r
+
+
+def test_t10_question_after_ticket_is_not_a_new_issue(chat):
+    chat.say("My Windows 11 laptop VPN keeps disconnecting.")
+    chat.say("yes")
+    r = chat.say("when will the ticket get resolved ?")
+    assert "INC-10001" in r and "resolution time" in r
+    assert "Shall I raise" not in r and len(chat.tickets) == 1

@@ -1,6 +1,6 @@
 # D4 - Tests, results, defects and limitations
 
-Run: `python -m pytest -v` → **42 passed**. The tests replace the model with `tests/scripted_llm.py`, a scripted test double that
+Run: `python -m pytest -v` → **48 passed**. The tests replace the model with `tests/scripted_llm.py`, a scripted test double that
 returns the GEPA JSON contract, so they are fast and deterministic and need no Ollama server. Verbatim assistant outputs and
 metrics with the **real model** come from `python scripts/run_evaluation.py --repeats 3`, which writes `docs/transcripts.md` and
 `docs/EVALUATION.md` (run it on Prayogshala and commit both files). Add Prayogshala screenshots of the run to the report.
@@ -56,6 +56,10 @@ is a regression check on the supported vocabulary, **not** an estimate of accura
 | Priority taken from the extractor, so rules rarely ran and did not update after corrections | Deterministic `compute_priority` on every summary |
 | Diagnostics error was permanent (no retry) and could not be demoed | `arm_failure()` + "retry" intent |
 | Ticket write errors and repeated "yes" were unhandled | `TicketWriteError` path, idempotent confirmation |
+| Real-model run: "will not boot" / "not getting turned on" were category `other` (P4) | Wider boot patterns; unit test |
+| Real-model run: LLM fix "Restarted Outlook" accepted because the user only said "Outlook" | Grounding now requires the action word; regression tests |
+| Real-model run: "My Mac ..." stayed in the issue text after correcting to Windows | `_forget_old_platform` rewrites the wording; T9 |
+| Real-model run: "when will the ticket get resolved?" after a ticket started a bogus new issue (old context leaked) | Ticket follow-up reply; extractor context limited to the current issue; T10 |
 
 ## Limitations
 

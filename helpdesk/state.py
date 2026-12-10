@@ -48,6 +48,7 @@ class TriageSessionState:
 
     # --- bookkeeping / observability ---
     history: List[Dict[str, str]] = field(default_factory=list)
+    history_start: int = 0  # index of the first transcript entry that belongs to the current issue
     last_events: List[str] = field(default_factory=list)
     extractor_mode: str = "n/a"
 
@@ -59,7 +60,7 @@ class TriageSessionState:
     def start_new_issue(self) -> None:
         """Forget everything about the previous (finished) issue but keep session + transcript."""
         fresh = TriageSessionState(session_id=self.session_id)
-        keep = {"session_id": self.session_id, "turn_count": self.turn_count, "history": self.history}
+        keep = {"session_id": self.session_id, "turn_count": self.turn_count, "history": self.history, "history_start": len(self.history)}
         for name, value in vars(fresh).items():
             setattr(self, name, keep.get(name, value))
 
@@ -84,6 +85,7 @@ class TriageSessionState:
             old = {"macOS": r"mac(?:\s?os|book(?:\s+(?:pro|air))?)?", "Windows": r"windows(?:\s*\d+)?", "Linux": r"linux|ubuntu",
                    "iOS": r"ios|iphone|ipad", "Android": r"android"}.get(nlu.family(old_os) or "", r"$^")
             cleaned = re.sub(rf"\s+(?:on|in|using)\s+(?:my|the|a|an)?\s*(?:{old})\b", "", self.symptoms, flags=re.I)
+            cleaned = re.sub(rf"\b(my|the|a|an)\s+(?:{old})\b(?!\s+(?:laptop|pc|computer|machine|device|phone|tablet|desktop))", r"\1 device", cleaned, flags=re.I)
             self.symptoms = re.sub(r"\s+([.,;!?])", r"\1", cleaned).strip()
 
     # ------------------------------------------------------------------ #

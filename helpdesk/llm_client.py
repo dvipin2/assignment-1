@@ -20,7 +20,7 @@ class LLMConfig:
     base_url: Optional[str] = None
     temperature: float = 0.0
     max_tokens: int = 600
-    timeout_sec: int = 60
+    timeout_sec: int = 180
     min_interval_sec: float = 1.5
     max_retries: int = 4
 
@@ -50,7 +50,7 @@ class LLMConfig:
             base_url=os.getenv("HELPDESK_LLM_BASE_URL", default_base).strip().rstrip("/"),
             temperature=float(os.getenv("HELPDESK_LLM_TEMPERATURE", "0.0")),
             max_tokens=int(os.getenv("HELPDESK_LLM_MAX_TOKENS", "600")),
-            timeout_sec=int(os.getenv("HELPDESK_LLM_TIMEOUT_SEC", "60")),
+            timeout_sec=int(os.getenv("HELPDESK_LLM_TIMEOUT_SEC", "180")),
             min_interval_sec=float(os.getenv("HELPDESK_MIN_INTERVAL_SEC", "0" if provider == "ollama" else "1.5")),
             max_retries=int(os.getenv("HELPDESK_MAX_RETRIES", "4")),
         )

@@ -126,7 +126,8 @@ _CATEGORY_PATTERNS: List[Tuple[str, str]] = [
     ("email", r"outlook|e-?mail|calendar|exchange"),
     (
         "boot",
-        r"won'?t\s+(?:boot|start|turn\s+on|power\s+on)|can'?t\s+(?:boot|turn\s+on)|cannot\s+(?:boot|start)|"
+        r"(?:won'?t|will\s+not|doesn'?t|does\s+not|can'?t|cannot|can\s+not|(?:is|are|was)?\s*not(?:\s+getting)?)\s+(?:be\s+)?"
+        r"(?:boot\w*|start\w*|turn\w*\s+on|turned\s+on|power\w*\s+on|switch\w*\s+on)|"
         r"not\s+booting|no\s+power|black\s+screen|doesn'?t\s+(?:boot|turn\s+on|start)|boot\s*(?:loop|failure)|"
         r"restart\w*.{0,30}automatically|keeps?\s+(?:restarting|rebooting)|reboots?\s+(?:itself|randomly)",
     ),
@@ -435,3 +436,15 @@ def resolve_choice(text: str, candidates: List[Dict[str, Any]]) -> Optional[Dict
         if words & set(re.findall(r"[a-z0-9]+", lower)) - {"a", "the", "my", "it", "is", "one", "on", "mac"}:
             matches.append(cand)
     return matches[0] if len(matches) == 1 else None
+
+
+_TICKET_FOLLOWUP = re.compile(
+    r"\b(?:when|how\s+long|how\s+soon|what\s+time)\b.*\b(?:resolv|fix|sorted|solved|ready|done|look(?:ed)?\s+at|get\s+back|ticket)|"
+    r"\b(?:eta|sla)\b|\bany\s+update\b|\bwhat(?:'s|\s+is)\s+the\s+status\b",
+    re.I,
+)
+
+
+def is_ticket_followup(text: str) -> bool:
+    """A question about the ticket just created (resolution time / status), not a new IT problem."""
+    return bool(_TICKET_FOLLOWUP.search(text)) and detect_category(text) == "other"
