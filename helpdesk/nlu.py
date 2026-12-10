@@ -3,11 +3,11 @@
 Everything in this module is rule based (regular expressions + small lexicons). It is
 used in two ways:
 
-* as the **offline extractor** (no LLM needed - this is what the tests and the offline
-  demo use), and
-* as the **validator/normaliser** that sits behind the LLM extractor, so that values the
-  LLM returns are always checked against the project's own rules (supported OS list,
-  canonical fixes, ID formats ...) before they reach the dialogue state.
+* as the **validator/normaliser** behind the LLM extractor, so that values the LLM returns are
+  always checked against the project's own rules (supported OS list, canonical fixes, ID
+  formats ...) before they reach the dialogue state, and
+* as the dialogue-management helpers that must not depend on a model (yes/no/retry
+  classification for the confirmation gate, ID detection, scope keywords).
 """
 from __future__ import annotations
 

@@ -1,5 +1,5 @@
 """Scenario tests T1-T8: the five assignment use cases (UC-01..UC-05) plus asset disambiguation,
-priority escalation and ticket-status lookup. Each test is deterministic (offline rule extractor)."""
+priority escalation and ticket-status lookup. Each test is deterministic: the model is replaced by tests/scripted_llm.py."""
 
 
 def test_t1_uc01_multi_turn_slot_filling_and_fix_memory(chat):

@@ -2,26 +2,24 @@
 from __future__ import annotations
 
 import os
-from typing import Optional
+from typing import Callable, Optional
 
 from .assistant import HelpdeskTriageAssistant
 from .extractor import TriageExtractor
+from .llm_client import build_llm_fn
 from .mock_services import DATA_DIR, MockAssetService, MockDiagnosticService, MockTicketStore
 
 
 def build_assistant(
-    use_llm: Optional[bool] = None,
     ticket_path: Optional[str] = None,
     llm_config=None,
+    llm_fn: Optional[Callable[[str, str], str]] = None,
 ) -> HelpdeskTriageAssistant:
-    """Offline (rule-based) by default. Set use_llm=True or env HELPDESK_USE_LLM=true for Ollama/Groq."""
-    if use_llm is None:
-        use_llm = os.getenv("HELPDESK_USE_LLM", "false").strip().lower() in {"1", "true", "yes"}
-    llm_fn = None
-    if use_llm:
-        from .llm_client import build_llm_fn  # imported lazily so offline mode needs no network libs
+    """Build the assistant around an LLM extractor (Ollama by default, see .env.example).
 
-        llm_fn = build_llm_fn(llm_config)
+    `llm_fn` lets tests inject a scripted stand-in for the model; production code never passes it.
+    """
+    llm_fn = llm_fn or build_llm_fn(llm_config)
     fail = [c for c in os.getenv("HELPDESK_FAIL_CHECKS", "").split(",") if c.strip()]
     return HelpdeskTriageAssistant(
         extractor=TriageExtractor(llm_fn=llm_fn),

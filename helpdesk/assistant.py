@@ -1,7 +1,7 @@
 """Dialogue manager: turns one user message into one assistant reply.
 
 Per-turn pipeline (see ARCH.md for the diagram)
-    ticket-status lookup -> post-ticket handling -> confirmation gate -> extraction (LLM/rules)
+    ticket-status lookup -> post-ticket handling -> confirmation gate -> LLM extraction + validation
     -> scope check -> asset lookup / disambiguation -> state update (+corrections)
     -> validation -> missing-slot questions -> diagnostics -> priority -> summary + confirmation.
 """
@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 
 from . import nlu, responses
-from .extractor import TriageExtractor
+from .extractor import ExtractorUnavailable, TriageExtractor
 from .mock_services import (
     AssetServiceUnavailable,
     MockAssetService,
@@ -94,11 +94,14 @@ class HelpdeskTriageAssistant:
             return self._finish(state, [], ["I re-ran the diagnostics."], rechecked=True)
 
         # 4. Extract (LLM or rules) and check scope
-        ext = self.extractor.extract(state, msg)
+        try:
+            ext = self.extractor.extract(state, msg)
+        except ExtractorUnavailable as exc:
+            state.extractor_mode = "unavailable"
+            state.last_events.append(f"extractor_error={exc}")
+            return responses.MODEL_UNAVAILABLE
         state.extractor_mode = ext["mode"]
         state.last_events.append(f"extractor={ext['mode']}")
-        if ext.get("error"):
-            state.last_events.append(f"extractor_error={ext['error']}")
         state.scope = ext["scope"]
         if ext["scope"] == "out_of_scope":
             note = "\n\n(Your ticket summary above is still waiting for confirmation.)" if was_awaiting else ""

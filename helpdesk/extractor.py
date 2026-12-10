@@ -1,13 +1,13 @@
-"""Slot extraction: LLM (optional) + deterministic validation, with a rule-based offline mode.
+"""Slot extraction with an LLM, validated by deterministic code.
 
 Pipeline for every user message
-    1. `parse_with_rules` - always runs; regex/lexicon extraction of OS, device, category,
-       fixes already tried, urgency, location and identifiers.
-    2. If an LLM function is configured, it is asked for the GEPA-tuned JSON
-       (scope, device_details, symptoms, tried_fixes, priority, reasoning). Its answer is merged
-       in, but *every* value is re-validated by `nlu` (supported OS list, canonical fixes, ...).
-    3. If the LLM call fails or returns invalid JSON we fall back to the rule-based result and
-       record that in `mode`/`error` - the conversation never crashes because of the model.
+    1. The LLM is asked for the GEPA-tuned JSON
+       (scope, device_details, symptoms, tried_fixes, priority, reasoning). The LLM is required.
+    2. `parse_with_rules` runs on the same message as a *validator / gap filler*: every value the
+       LLM returns is re-checked against `nlu` (supported OS list, canonical fixes, ID formats),
+       and fields the model left empty are filled from the message where a rule can do so safely.
+    3. If the model is unreachable or keeps returning invalid JSON, `ExtractorUnavailable` is raised
+       and the assistant tells the user so - it never guesses and never acts on a failed extraction.
 """
 from __future__ import annotations
 
@@ -50,6 +50,10 @@ def _extract_json_block(text: str) -> Dict[str, Any]:
     return data
 
 
+class ExtractorUnavailable(Exception):
+    """The language model could not be reached or did not return usable JSON."""
+
+
 def _clean(value: Any) -> Optional[str]:
     if value is None:
         return None
@@ -59,7 +63,7 @@ def _clean(value: Any) -> Optional[str]:
 
 # --------------------------------------------------------------------------- #
 def parse_with_rules(msg: str, state: Optional[TriageSessionState] = None) -> Dict[str, Any]:
-    """Deterministic extraction. Pure function of (message, current state)."""
+    """Deterministic signal detection used to validate / complete the LLM output. Pure function."""
     model, dtype, implied_os = nlu.detect_device(msg)
     os_name = nlu.detect_os(msg) or implied_os
     category = nlu.detect_category(msg)
@@ -88,36 +92,43 @@ def parse_with_rules(msg: str, state: Optional[TriageSessionState] = None) -> Di
         "fixes": nlu.extract_fixes(msg),
         "asset_tag": nlu.find_asset_tag(msg),
         "employee_id": nlu.find_employee_id(msg),
-        "mode": "rules",
+        "mode": "llm",
         "error": None,
     }
 
 
 class TriageExtractor:
-    def __init__(self, llm_fn: Optional[Callable[[str, str], str]] = None, prompt_path: str | Path = DEFAULT_PROMPT_PATH):
+    MAX_ATTEMPTS = 2  # one retry when the model returns malformed JSON
+
+    def __init__(self, llm_fn: Callable[[str, str], str], prompt_path: str | Path = DEFAULT_PROMPT_PATH):
+        if llm_fn is None:
+            raise ValueError("TriageExtractor requires an LLM function (see helpdesk.llm_client.build_llm_fn).")
         self.system_prompt = load_gepa_prompt(prompt_path)
         self.llm_fn = llm_fn
 
     def extract(self, state: TriageSessionState, user_message: str) -> Dict[str, Any]:
         ext = parse_with_rules(user_message, state)
-        if self.llm_fn is None:
-            return ext
-
         recent = "\n".join(f"{m['role'].capitalize()}: {m['content']}" for m in state.history[-6:])
         context = (
             f"Current State -> device={state.device_details}, symptoms={state.symptoms}, "
             f"tried_fixes={state.tried_fixes}\nRecent Turns:\n{recent or 'None'}"
         )
         prompt = f"Conversation Context:\n{context}\n\nLatest User Message:\n{user_message}\n\nReturn valid JSON only."
-        try:
-            data = _extract_json_block(self.llm_fn(self.system_prompt, prompt))
-            if not _REQUIRED_KEYS.issubset(data):
-                raise ValueError(f"LLM JSON missing keys: {sorted(_REQUIRED_KEYS - set(data))}")
-        except Exception as exc:  # network errors, timeouts, bad JSON ... never crash the chat
-            ext["mode"] = "rules-fallback"
-            ext["error"] = f"{type(exc).__name__}: {exc}"[:300]
-            return ext
-        return self._merge(ext, data, state, user_message)
+
+        last_error: Optional[Exception] = None
+        for _ in range(self.MAX_ATTEMPTS):
+            try:
+                raw = self.llm_fn(self.system_prompt, prompt)
+            except Exception as exc:  # network error, timeout, rate limit ...
+                raise ExtractorUnavailable(f"{type(exc).__name__}: {exc}"[:300]) from exc
+            try:
+                data = _extract_json_block(raw)
+                if not _REQUIRED_KEYS.issubset(data):
+                    raise ValueError(f"LLM JSON missing keys: {sorted(_REQUIRED_KEYS - set(data))}")
+                return self._merge(ext, data, state, user_message)
+            except ValueError as exc:
+                last_error = exc
+        raise ExtractorUnavailable(f"Model returned unusable output twice: {last_error}"[:300])
 
     # ------------------------------------------------------------------ #
     @staticmethod
@@ -134,10 +145,10 @@ class TriageExtractor:
         device_text = _clean(data.get("device_details")) or ""
         if device_text:
             model, dtype, implied = nlu.detect_device(device_text)
-            ext["os"] = ext["os"] or nlu.detect_os(device_text) or implied
-            ext["device_model"] = ext["device_model"] or model
-            ext["device_type"] = ext["device_type"] or dtype
-            ext["unsupported_os"] = ext["unsupported_os"] or nlu.detect_unsupported_os(device_text)
+            ext["os"] = nlu.detect_os(device_text) or implied or ext["os"]
+            ext["device_model"] = model or ext["device_model"]
+            ext["device_type"] = dtype or ext["device_type"]
+            ext["unsupported_os"] = nlu.detect_unsupported_os(device_text) or ext["unsupported_os"]
 
         llm_symptoms = _clean(data.get("symptoms"))
         if llm_symptoms and (ext["symptoms"] or not state.symptoms):

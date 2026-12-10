@@ -7,15 +7,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from helpdesk.factory import build_assistant  # noqa: E402
 from helpdesk.state import TriageSessionState  # noqa: E402
+from tests.scripted_llm import scripted_llm  # noqa: E402
 
 
 class Chat:
     """Tiny helper: send messages, keep transcript, expose state + services."""
 
     def __init__(self, tmp_path, llm_fn=None):
-        self.assistant = build_assistant(use_llm=False, ticket_path=str(tmp_path / "tickets.json"))
-        if llm_fn is not None:
-            self.assistant.extractor.llm_fn = llm_fn
+        self.assistant = build_assistant(ticket_path=str(tmp_path / "tickets.json"), llm_fn=llm_fn or scripted_llm)
         self.state = TriageSessionState(session_id="test-session")
         self.transcript = []
 

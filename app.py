@@ -1,7 +1,7 @@
 """Streamlit chat UI for the IT Helpdesk Triage Assistant.
 
 Run:  streamlit run app.py
-Offline rule-based extraction is the default; switch to Ollama in the sidebar (e.g. on BITS Prayogshala).
+Needs a running LLM backend (Ollama by default, e.g. on BITS Prayogshala); configure it in the sidebar or .env.
 """
 import os
 import uuid
@@ -25,16 +25,14 @@ DEMO_SCENARIOS = {
 }
 
 
-def new_session(use_llm: bool, model: str, base_url: str) -> None:
-    cfg = None
-    if use_llm:
-        os.environ["HELPDESK_LLM_PROVIDER"] = "ollama"
-        cfg = LLMConfig.from_env()
+def new_session(model: str, base_url: str) -> None:
+    cfg = LLMConfig.from_env()
+    if cfg.provider == "ollama":
         cfg.model, cfg.base_url = model, base_url.rstrip("/")
-    st.session_state.assistant = build_assistant(use_llm=use_llm, llm_config=cfg)
+    st.session_state.assistant = build_assistant(llm_config=cfg)
     st.session_state.state = TriageSessionState(session_id=f"sess-{uuid.uuid4().hex[:8]}")
     st.session_state.messages = []
-    st.session_state.use_llm = use_llm
+    st.session_state.llm_label = f"{cfg.provider}:{cfg.model}"
 
 
 def queue_demo(name: str) -> None:
@@ -43,7 +41,8 @@ def queue_demo(name: str) -> None:
 
 # ----------------------------- session init ---------------------------------
 if "assistant" not in st.session_state:
-    new_session(False, "qwen2.5:latest", "http://localhost:11434")
+    _cfg = LLMConfig.from_env()
+    new_session(_cfg.model, _cfg.base_url)
     st.session_state.queue = []
 
 assistant, state = st.session_state.assistant, st.session_state.state
@@ -51,14 +50,14 @@ assistant, state = st.session_state.assistant, st.session_state.state
 # ------------------------------- sidebar ------------------------------------
 with st.sidebar:
     st.header("Settings")
-    mode = st.radio("Extraction engine", ["Offline rules (no LLM)", "Ollama LLM"], index=1 if st.session_state.use_llm else 0,
-                    help="Offline mode needs no model or credits. Ollama mode uses the GEPA-tuned prompt.")
-    model = st.text_input("Ollama model", value="qwen2.5:latest", disabled=mode.startswith("Offline"))
-    base_url = st.text_input("Ollama URL", value="http://localhost:11434", disabled=mode.startswith("Offline"))
-    if mode.startswith("Ollama") and st.button("Check Ollama"):
+    cfg0 = LLMConfig.from_env()
+    st.caption(f"LLM provider: {cfg0.provider}")
+    model = st.text_input("Model", value=cfg0.model, help="Ollama model tag, e.g. qwen2.5:latest")
+    base_url = st.text_input("Ollama URL", value=cfg0.base_url or "http://localhost:11434", disabled=cfg0.provider != "ollama")
+    if cfg0.provider == "ollama" and st.button("Check Ollama"):
         st.info(ollama_status(base_url, model))
     if st.button("Apply & start new conversation", type="primary"):
-        new_session(mode.startswith("Ollama"), model, base_url)
+        new_session(model, base_url)
         st.rerun()
 
     st.header("Failure injection")
@@ -77,7 +76,7 @@ with st.sidebar:
 
 # -------------------------------- main --------------------------------------
 st.title("🛠️ IT Helpdesk Triage Assistant")
-st.caption(f"Session {state.session_id} · extractor: {'LLM (Ollama)' if st.session_state.use_llm else 'offline rules'} · all data is synthetic")
+st.caption(f"Session {state.session_id} · model: {st.session_state.llm_label} · all data is synthetic")
 
 chat_col, debug_col = st.columns([3, 2])
 

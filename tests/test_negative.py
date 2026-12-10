@@ -65,17 +65,39 @@ def test_n9_cancel_then_new_issue_starts_clean(chat):
     assert chat.tickets == []
 
 
-def test_n10_llm_failure_and_invalid_json_fall_back_to_rules(make_chat):
+def test_n10_llm_unreachable_or_unusable_is_reported_and_changes_nothing(make_chat):
     def boom(system, user):
         raise TimeoutError("simulated LLM timeout")
 
     c = make_chat(boom)
     r = c.say("My Windows 11 laptop VPN keeps disconnecting")
-    assert "Shall I raise a ticket" in r and c.state.extractor_mode == "rules-fallback"
+    assert "couldn't reach the language model" in r
+    assert c.state.symptoms is None and c.state.os is None and not c.state.awaiting_confirmation
+    assert c.state.extractor_mode == "unavailable" and c.tickets == []
 
     c2 = make_chat(lambda s, u: "this is not json")
     r2 = c2.say("My Windows 11 laptop VPN keeps disconnecting")
-    assert "Shall I raise a ticket" in r2 and c2.state.extractor_mode == "rules-fallback"
+    assert "couldn't reach the language model" in r2 and c2.tickets == []
+
+
+def test_n12_malformed_json_is_retried_once(make_chat):
+    from tests.scripted_llm import scripted_llm
+    calls = {"n": 0}
+
+    def flaky(system, user):
+        calls["n"] += 1
+        return "oops, not json" if calls["n"] == 1 else scripted_llm(system, user)
+
+    c = make_chat(flaky)
+    assert "Shall I raise a ticket" in c.say("My Windows 11 laptop VPN keeps disconnecting")
+    assert calls["n"] == 2
+
+
+def test_n13_extractor_cannot_be_built_without_a_model():
+    import pytest
+    from helpdesk.extractor import TriageExtractor
+    with pytest.raises(ValueError):
+        TriageExtractor(llm_fn=None)
 
 
 def test_n11_corrupt_asset_or_ticket_files_do_not_crash(tmp_path):

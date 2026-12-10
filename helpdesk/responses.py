@@ -12,6 +12,11 @@ OUT_OF_SCOPE = (
     "If you have an IT problem, tell me what's happening."
 )
 
+MODEL_UNAVAILABLE = (
+    "I couldn't reach the language model that reads your message, so I haven't changed anything or created a ticket. "
+    "Please make sure the model service is running (for Ollama: `ollama serve`) and send your message again."
+)
+
 GREETING_ASK = "Hi! I'm the IT helpdesk triage assistant. What issue are you seeing, and on which device (e.g. 'Windows 11 laptop')?"
 
 QUESTIONS = {
