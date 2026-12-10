@@ -1,29 +1,33 @@
-import os
+"""Command-line chat. Offline by default; `python cli.py --llm` uses the configured Ollama/Groq model."""
+import argparse
 import uuid
 
-from helpdesk.assistant import HelpdeskTriageAssistant
-from helpdesk.extractor import TriageExtractor
-from helpdesk.llm_client import build_llm_fn
-from helpdesk.mock_services import MockDiagnosticService, MockTicketStore
+from helpdesk.factory import build_assistant
 from helpdesk.state import TriageSessionState
 
 
 def main() -> None:
-    use_mock_llm = os.getenv("USE_MOCK_LLM", "false").strip().lower() in {"1", "true", "yes"}
-    llm_fn = None if use_mock_llm else build_llm_fn()
-    print(f"Using {'mock' if use_mock_llm else 'real'} LLM function: {llm_fn}")
-    assistant = HelpdeskTriageAssistant(
-        extractor=TriageExtractor(llm_fn=llm_fn),
-        diagnostics=MockDiagnosticService(),
-        ticket_store=MockTicketStore(),
-    )
+    parser = argparse.ArgumentParser(description="IT Helpdesk Triage Assistant (CLI)")
+    parser.add_argument("--llm", action="store_true", help="use the LLM extractor (see .env.example) instead of offline rules")
+    parser.add_argument("--fail-diagnostics", action="store_true", help="make the first diagnostic run time out (demo of error handling)")
+    parser.add_argument("--debug", action="store_true", help="print internal events after every turn")
+    args = parser.parse_args()
+
+    assistant = build_assistant(use_llm=args.llm)
+    if args.fail_diagnostics:
+        assistant.diagnostics.arm_failure()
     state = TriageSessionState(session_id=f"sess-{uuid.uuid4().hex[:8]}")
-    print("IT Helpdesk Triage Assistant (type 'exit' to quit)")
+    print(f"IT Helpdesk Triage Assistant - extractor: {'LLM' if args.llm else 'offline rules'} (type 'exit' to quit)")
     while True:
-        user_input = input("\nYou: ").strip()
-        if not user_input or user_input.lower() in {"exit", "quit"}:
+        try:
+            user_input = input("\nYou: ").strip()
+        except (EOFError, KeyboardInterrupt):
+            break
+        if user_input.lower() in {"exit", "quit"}:
             break
         print(f"\nAssistant: {assistant.handle_turn(state, user_input)}")
+        if args.debug:
+            print(f"\n[debug] {state.last_events}")
 
 
 if __name__ == "__main__":

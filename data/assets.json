@@ -1,0 +1,9 @@
+{
+  "_note": "Synthetic asset registry (mock CMDB). No real people, devices or PII.",
+  "assets": [
+    {"asset_tag": "LT-1042", "employee_id": "EMP-1001", "model": "ThinkPad T14", "type": "laptop", "os": "Linux", "location": "Floor 3"},
+    {"asset_tag": "LT-1043", "employee_id": "EMP-1002", "model": "Dell Latitude 7440", "type": "laptop", "os": "Windows 11", "location": "Floor 2"},
+    {"asset_tag": "PH-3001", "employee_id": "EMP-1002", "model": "iPhone 14", "type": "phone", "os": "iOS", "location": "Floor 2"},
+    {"asset_tag": "LT-1044", "employee_id": "EMP-1003", "model": "MacBook Pro 14", "type": "laptop", "os": "macOS", "location": "Floor 1"}
+  ]
+}
