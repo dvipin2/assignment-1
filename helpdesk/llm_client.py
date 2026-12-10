@@ -133,7 +133,7 @@ def build_llm_fn(config: Optional[LLMConfig] = None) -> Callable[[str, str], str
     client = HelpdeskLLMClient(config=config)
     return client.generate
 
-def ollama_status(base_url: str = "http://localhost:11434", model: Optional[str] = None, timeout: float = 3.0) -> str:
+def ollama_status(base_url: str = "http://localhost:11434", model: Optional[str] = None, timeout: float = 60) -> str:
     """Return a short human-readable status line for the sidebar / CLI (never raises)."""
     try:
         resp = requests.get(f"{base_url.rstrip('/')}/api/tags", timeout=timeout)
