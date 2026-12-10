@@ -1,0 +1,7 @@
+# Only needed to re-run prompt-tuning.ipynb (GEPA prompt optimisation) - NOT needed to run the assistant
+dspy>=3.0.0
+litellm>=1.50.0
+pandas
+scikit-learn
+matplotlib
+datasets

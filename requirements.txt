@@ -1,7 +1,5 @@
-dspy>=3.5.0
-litellm>=1.50.0
-openai>=1.50.0
+# Runtime + tests (everything needed to run the app offline and to run the test-suite)
 requests>=2.32.0
 python-dotenv>=1.0.1
+streamlit>=1.40.0
 pytest>=8.0.0
-ollama

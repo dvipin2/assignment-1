@@ -5,7 +5,11 @@ from dataclasses import dataclass
 from typing import Callable, Optional
 
 import requests
-from dotenv import load_dotenv
+
+try:  # optional: read HELPDESK_* settings from a local .env file
+    from dotenv import load_dotenv
+except ImportError:  # pragma: no cover
+    load_dotenv = None
 
 
 @dataclass
@@ -16,16 +20,17 @@ class LLMConfig:
     base_url: Optional[str] = None
     temperature: float = 0.0
     max_tokens: int = 600
-    timeout_sec: int = 60
+    timeout_sec: int = 180
     min_interval_sec: float = 1.5
     max_retries: int = 4
 
     @classmethod
     def from_env(cls) -> "LLMConfig":
-        load_dotenv(override=True)
+        if load_dotenv:
+            load_dotenv(override=True)  # .env wins over stale shell variables (from feature/d2-arch)
         provider = os.getenv("HELPDESK_LLM_PROVIDER", "ollama").strip().lower()
         if provider == "ollama":
-            default_model = "qwen2:7b"
+            default_model = "qwen2.5:latest"
             default_base = "http://localhost:11434"
             api_key = os.getenv("OLLAMA_API_KEY", "ollama")
         elif provider == "openai_compat":
@@ -45,8 +50,8 @@ class LLMConfig:
             base_url=os.getenv("HELPDESK_LLM_BASE_URL", default_base).strip().rstrip("/"),
             temperature=float(os.getenv("HELPDESK_LLM_TEMPERATURE", "0.0")),
             max_tokens=int(os.getenv("HELPDESK_LLM_MAX_TOKENS", "600")),
-            timeout_sec=int(os.getenv("HELPDESK_LLM_TIMEOUT_SEC", "60")),
-            min_interval_sec=float(os.getenv("HELPDESK_MIN_INTERVAL_SEC", "1.5")),
+            timeout_sec=int(os.getenv("HELPDESK_LLM_TIMEOUT_SEC", "180")),
+            min_interval_sec=float(os.getenv("HELPDESK_MIN_INTERVAL_SEC", "0" if provider == "ollama" else "1.5")),
             max_retries=int(os.getenv("HELPDESK_MAX_RETRIES", "4")),
         )
 
@@ -93,6 +98,7 @@ class HelpdeskLLMClient:
         payload = {
             "model": self.cfg.model,
             "stream": False,
+            "format": "json",  # constrain Ollama to valid JSON output
             "options": {
                 "temperature": self.cfg.temperature,
                 "num_predict": self.cfg.max_tokens,
@@ -126,3 +132,15 @@ class HelpdeskLLMClient:
 def build_llm_fn(config: Optional[LLMConfig] = None) -> Callable[[str, str], str]:
     client = HelpdeskLLMClient(config=config)
     return client.generate
+
+def ollama_status(base_url: str = "http://localhost:11434", model: Optional[str] = None, timeout: float = 60) -> str:
+    """Return a short human-readable status line for the sidebar / CLI (never raises)."""
+    try:
+        resp = requests.get(f"{base_url.rstrip('/')}/api/tags", timeout=timeout)
+        resp.raise_for_status()
+        names = [m.get("name", "") for m in resp.json().get("models", [])]
+    except Exception as exc:
+        return f"Ollama not reachable at {base_url} ({type(exc).__name__})"
+    if model and model not in names and f"{model}:latest" not in names:
+        return f"Ollama is up but model '{model}' is not pulled (available: {', '.join(names) or 'none'})"
+    return f"Ollama is up; models: {', '.join(names) or 'none'}"
