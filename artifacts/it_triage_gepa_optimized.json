@@ -1,0 +1,52 @@
+{
+  "extract.predict": {
+    "traces": [],
+    "train": [],
+    "demos": [],
+    "signature": {
+      "instructions": "Extract IT helpdesk triage details from user input and prior context.\nRespect user corrections, capture tried fixes without inventing data,\nand assign priority P1 (critical/blocker), P2 (high/major), P3 (moderate),\nor P4 (low/minor), or N/A if out_of_scope.",
+      "fields": [
+        {
+          "prefix": "Conversation Context:",
+          "description": "Prior turns or current state"
+        },
+        {
+          "prefix": "User Message:",
+          "description": "Latest user message"
+        },
+        {
+          "prefix": "Reasoning:",
+          "description": "A short plan for solving the task."
+        },
+        {
+          "prefix": "Scope:",
+          "description": "in_scope or out_of_scope"
+        },
+        {
+          "prefix": "Device Details:",
+          "description": "Device model, OS, or hardware/network context"
+        },
+        {
+          "prefix": "Symptoms:",
+          "description": "Observed issue and urgency/impact"
+        },
+        {
+          "prefix": "Tried Fixes:",
+          "description": "Comma-separated fixes already tried"
+        },
+        {
+          "prefix": "Priority:",
+          "description": "P1, P2, P3, P4, or N/A"
+        }
+      ]
+    },
+    "lm": null
+  },
+  "metadata": {
+    "dependency_versions": {
+      "python": "3.11",
+      "dspy": "3.5.0",
+      "cloudpickle": "3.1"
+    }
+  }
+}
