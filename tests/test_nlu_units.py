@@ -20,6 +20,14 @@ def test_detect_os(text, expected):
 
 @pytest.mark.parametrize("text,expected_ids", [
     ("I already restarted the VPN app", ["restart_vpn_app"]),
+    ("I installed a VPN update", ["update_software"]),
+    ("I installed the latest update", ["update_software"]),
+    ("I checked for VPN updates", []),
+    ("I removed my Wi-Fi network", ["forget_network"]),
+    ("I forgot my Wi-Fi password", []),
+    ("I quit the app", ["restart_app"]),
+    ("I removed the printer", ["readd_printer"]),
+    ("I re-added the shared calendar", []),
     ("Tried holding the power button for 15 seconds and SMC reset", ["power_hold", "smc_reset"]),
     ("my laptop is getting restarted after 5 mins automatically", []),   # a symptom, not a fix
     ("should I restart the VPN app?", []),                              # a question, not a fix
