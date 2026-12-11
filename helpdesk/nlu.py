@@ -188,6 +188,7 @@ FIX_LABELS: Dict[str, str] = {
     "update_software": "Updated software",
     "restart_printer": "Power-cycled the printer",
     "check_cables": "Checked cables",
+    "readd_printer": "Removed or re-added the printer",
 }
 
 _FIX_PATTERNS: List[Tuple[str, str]] = [
@@ -198,12 +199,14 @@ _FIX_PATTERNS: List[Tuple[str, str]] = [
     ("power_hold", r"(?:held|hold\w*|press\w*(?:\s+and\s+hold\w*)?)\s+(?:down\s+)?(?:the\s+)?power(?:\s+button)?(?:\s+for\s+(\d+)\s*(?:s\b|sec\w*))?"),
     ("smc_reset", r"\bsmc\b(?:\s+reset)?|\bnvram\b|\bpram\b"),
     ("toggle_wifi", r"(?:toggl|turn|switch)\w*\s+(?:the\s+|my\s+)?wi-?fi\s*(?:off|on)?|reconnect\w*\s+to\s+(?:the\s+)?wi-?fi"),
-    ("forget_network", r"forg[eo]\w*\s+(?:and\s+rejoin\w*\s+)?(?:the\s+)?(?:wi-?fi\s+)?network"),
+    ("forget_network", r"(?:forg[eo]\w*(?:\s+and\s+rejoin\w*)?|remov\w*)\s+(?:(?:the|my)\s+)?(?:wi-?fi\s+)?network\b"),
     ("reinstall_app", r"re-?install\w*"),
     ("update_software", r"(?:updat|upgrad)(?:ed|ing)\s+(?:the\s+|my\s+)?(?:\w+\s+)?(?:app|client|driver|software|os|windows|macos)"),
+    ("update_software", r"\binstall(?:ed|ing)\s+(?:(?:a|an|the)\s+)?(?:latest\s+)?(?:vpn\s+)?update\b"),
     ("restart_printer", r"(?:restart|power[- ]cycl|reboot)\w*\s+(?:the\s+|my\s+)?printer"),
     ("check_cables", r"check\w*\s+(?:the\s+|all\s+)?(?:cables?|connections?|cords?)"),
-    ("restart_app", r"(?:restart|relaunch|reopen)\w*\s+(?:the\s+|my\s+)?(?:app|application|program)"),
+    ("restart_app", r"\b(?:restart\w*|relaunch\w*|reopen\w*|quit(?:ting)?)\s+(?:the\s+|my\s+)?(?:app|application|program)\b"),
+    ("readd_printer", r"\b(?:re-?add(?:ed|ing)|removed)\s+(?:(?:the|my)\s+)?printer\b"),
 ]
 _GENERIC_REBOOT = re.compile(
     r"\b(?:re-?boot(?:ed|ing)?|restart(?:ed|ing)?|power[- ]cycl(?:ed|ing)?|turn(?:ed|ing)?\s+(?:it|my\s+\w+)\s+off\s+and\s+(?:back\s+)?on)\b"
